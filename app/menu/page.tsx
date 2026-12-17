@@ -1,38 +1,85 @@
- "use client";
+"use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 
-const products = [
-  { name: "Шашлык свинина мякоть", price: 231, category: "Шашлык" },
-  { name: "Шашлык куриный мякоть", price: 242, category: "Шашлык" },
-  { name: "Люля-кебаб", price: 300, category: "Шашлык" },
-  { name: "Пицца «Азиатская» 30 см", price: 750, category: "Пицца" },
-  { name: "Пицца «Азиатская» 40 см", price: 1350, category: "Пицца" },
-  { name: "Пицца «С говядиной» 30 см", price: 799, category: "Пицца" },
-  { name: "Пицца «Кебаб»", price: 670, category: "Пицца" },
-  { name: "Биф бургер", price: 517, category: "Бургеры и комбо" },
-  { name: "Цыпа бургер", price: 448, category: "Бургеры и комбо" },
-  { name: "Бургер сет №1", price: 639, category: "Бургеры и комбо", oldPrice: 853 },
-  { name: "Шаурма с курицей", price: 280, category: "Шаурма" },
-  { name: "Шаурма со свининой", price: 340, category: "Шаурма" },
-  { name: "Салат «Цезарь с курицей»", price: 460, category: "Салаты" },
-  { name: "Салат с говядиной", price: 590, category: "Салаты" },
-  { name: "Удон с курицей", price: 450, category: "Паста и азиатская кухня" },
-  { name: "Том-Ям с курицей", price: 460, category: "Паста и азиатская кухня" },
-  { name: "Морс чёрная смородина 0,3 л", price: 70, category: "Напитки", oldPrice: 100 },
-  { name: "Айс латте 0,5 л", price: 210, category: "Напитки" }
-];
-
-const categories = ["Все", ...Array.from(new Set(products.map((p) => p.category)))];
+type Product = {
+  id: string;
+  name: string;
+  price: number;
+  category: string;
+  images: string[];
+  oldPrice?: number;
+};
 
 export default function MenuPage() {
+  const [products, setProducts] = useState<Product[]>([]);
   const [active, setActive] = useState("Все");
+  const [search, setSearch] = useState("");
   const [cartCount, setCartCount] = useState(0);
-  const filtered = useMemo(
-    () => active === "Все" ? products : products.filter((p) => p.category === active),
-    [active]
+  const [photoIndexes, setPhotoIndexes] = useState<Record<string, number>>({});
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadCatalog() {
+      try {
+        const response = await fetch("/data/products.json.gz.b64");
+        if (!response.ok) throw new Error("Не удалось загрузить каталог.");
+
+        const encoded = (await response.text()).trim();
+        const binary = atob(encoded);
+        const compressed = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+
+        if (typeof DecompressionStream === "undefined") {
+          throw new Error("Браузер не поддерживает распаковку каталога. Обновите браузер.");
+        }
+
+        const stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream("gzip"));
+        const catalog = (await new Response(stream).json()) as Product[];
+
+        if (!Array.isArray(catalog) || catalog.length === 0) {
+          throw new Error("Каталог пуст.");
+        }
+
+        if (!cancelled) setProducts(catalog);
+      } catch (reason) {
+        if (!cancelled) {
+          setError(reason instanceof Error ? reason.message : "Не удалось загрузить каталог.");
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    loadCatalog();
+    return () => { cancelled = true; };
+  }, []);
+
+  const categories = useMemo(
+    () => ["Все", ...Array.from(new Set(products.map((product) => product.category)))],
+    [products]
   );
+
+  const filtered = useMemo(() => {
+    const query = search.trim().toLocaleLowerCase("ru");
+    return products.filter((product) => {
+      const inCategory = active === "Все" || product.category === active;
+      const inSearch = !query || product.name.toLocaleLowerCase("ru").includes(query);
+      return inCategory && inSearch;
+    });
+  }, [products, active, search]);
+
+  function changePhoto(product: Product, direction: number) {
+    if (product.images.length < 2) return;
+    setPhotoIndexes((current) => {
+      const index = current[product.id] ?? 0;
+      const next = (index + direction + product.images.length) % product.images.length;
+      return { ...current, [product.id]: next };
+    });
+  }
 
   return (
     <main>
@@ -40,38 +87,119 @@ export default function MenuPage() {
         <Link className="logo" href="/">ЕДА <span>ЕСТЬ</span></Link>
         <Link className="city" href="/">На главную ↗</Link>
       </header>
+
       <section className="menu-hero">
         <p className="eyebrow">ЕДА ЕСТЬ · ФУРМАНОВ</p>
         <h1>Наше <span>меню.</span></h1>
-        <p className="lead">Выбирайте любимые блюда. Ассортимент и цены взяты из сохранённого каталога кафе.</p>
-        <div className="menu-note">Цены требуют подтверждения перед запуском приёма заказов.</div>
+        <p className="lead">Все блюда из каталога кафе. У каждой позиции — оригинальные фотографии.</p>
+        <div className="menu-note">Цены и ассортимент перенесены из сохранённой страницы сообщества и требуют подтверждения перед запуском заказов.</div>
       </section>
+
       <section className="catalog">
         <div className="catalog-heading">
-          <div><p className="eyebrow">ВЫБИРАЙТЕ</p><h2>Что сегодня вкусного?</h2></div>
-          <div className="cart-counter">В корзину добавлено: <strong>{cartCount}</strong></div>
+          <div>
+            <p className="eyebrow">ВЫБИРАЙТЕ</p>
+            <h2>Что сегодня вкусного?</h2>
+          </div>
+          <div className="cart-counter">Добавлено: <strong>{cartCount}</strong></div>
         </div>
-        <nav className="category-list" aria-label="Категории меню">
-          {categories.map((category) => (
-            <button key={category} className={active === category ? "category active" : "category"} onClick={() => setActive(category)}>{category}</button>
-          ))}
-        </nav>
-        <div className="product-grid">
-          {filtered.map((product) => (
-            <article className="product-card" key={product.name}>
-              <div className="product-visual"><span>ЕДА <b>ЕСТЬ</b></span><small>{product.category}</small></div>
-              <div className="product-info">
-                <h3>{product.name}</h3>
-                <div className="product-bottom">
-                  <div className="price">{product.price.toLocaleString("ru-RU")} ₽ {product.oldPrice && <del>{product.oldPrice.toLocaleString("ru-RU")} ₽</del>}</div>
-                  <button className="add-button" onClick={() => setCartCount((n) => n + 1)} aria-label={`Добавить ${product.name}`}>+</button>
-                </div>
-              </div>
-            </article>
-          ))}
-        </div>
+
+        {!loading && !error && (
+          <>
+            <label className="catalog-search">
+              <span>Поиск по меню</span>
+              <input
+                type="search"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Например, роллы или пицца"
+              />
+            </label>
+            <nav className="category-list" aria-label="Категории меню">
+              {categories.map((category) => (
+                <button
+                  key={category}
+                  type="button"
+                  className={active === category ? "category active" : "category"}
+                  onClick={() => setActive(category)}
+                >
+                  {category}
+                </button>
+              ))}
+            </nav>
+            <p className="catalog-count">Найдено позиций: <strong>{filtered.length}</strong> из {products.length}</p>
+          </>
+        )}
+
+        {loading && <div className="catalog-message">Загружаем меню и фотографии…</div>}
+        {error && <div className="catalog-message catalog-error">{error}</div>}
+
+        {!loading && !error && filtered.length === 0 && (
+          <div className="catalog-message">Ничего не найдено. Попробуйте изменить запрос.</div>
+        )}
+
+        {!loading && !error && (
+          <div className="product-grid">
+            {filtered.map((product) => {
+              const photoIndex = photoIndexes[product.id] ?? 0;
+              const image = product.images[photoIndex] ?? product.images[0];
+              return (
+                <article className="product-card" key={product.id}>
+                  <div className="product-photo">
+                    {image && (
+                      <img
+                        src={image}
+                        alt={product.name}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    )}
+                    {product.images.length > 1 && (
+                      <>
+                        <button
+                          className="photo-arrow photo-prev"
+                          type="button"
+                          onClick={() => changePhoto(product, -1)}
+                          aria-label={`Предыдущее фото: ${product.name}`}
+                        >‹</button>
+                        <button
+                          className="photo-arrow photo-next"
+                          type="button"
+                          onClick={() => changePhoto(product, 1)}
+                          aria-label={`Следующее фото: ${product.name}`}
+                        >›</button>
+                        <span className="photo-count">{photoIndex + 1} / {product.images.length}</span>
+                      </>
+                    )}
+                  </div>
+                  <div className="product-info">
+                    <p className="product-category">{product.category}</p>
+                    <h3>{product.name}</h3>
+                    <div className="product-bottom">
+                      <div className="price">
+                        {product.price.toLocaleString("ru-RU")} ₽
+                        {product.oldPrice && <del>{product.oldPrice.toLocaleString("ru-RU")} ₽</del>}
+                      </div>
+                      <button
+                        className="add-button"
+                        type="button"
+                        onClick={() => setCartCount((count) => count + 1)}
+                        aria-label={`Добавить ${product.name}`}
+                      >+</button>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
       </section>
-      <footer><Link className="logo" href="/">ЕДА <span>ЕСТЬ</span></Link><p>г. Фурманов, ул. Социалистическая, 2</p><small>© {new Date().getFullYear()} Еда Есть</small></footer>
+
+      <footer>
+        <Link className="logo" href="/">ЕДА <span>ЕСТЬ</span></Link>
+        <p>г. Фурманов, ул. Социалистическая, 2</p>
+        <small>© {new Date().getFullYear()} Еда Есть</small>
+      </footer>
     </main>
   );
 }
