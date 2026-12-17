@@ -1,0 +1,34 @@
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
+
+:root{--ink:#20201e;--paper:#f4f1eb;--orange:#f36b35;--muted:#77736d}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:Manrope,Arial,sans-serif}
+a{color:inherit;text-decoration:none}
+.topbar{height:82px;padding:0 7vw;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #dedad2}
+.logo{font-size:23px;font-weight:800;letter-spacing:-1.5px}.logo span{color:var(--orange)}
+.city{font-size:13px;color:var(--muted)}
+.hero{min-height:570px;padding:76px 10vw;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:40px;overflow:hidden}
+.eyebrow{font-size:11px;font-weight:800;letter-spacing:2px;color:var(--orange)}
+h1{font-size:clamp(64px,9vw,112px);line-height:.91;letter-spacing:-7px;margin:24px 0}
+h1 span{color:var(--orange)}
+.lead{max-width:390px;color:var(--muted);font-size:16px;line-height:1.7}
+.button{display:inline-flex;gap:35px;align-items:center;background:var(--ink);color:white;padding:17px 22px;border-radius:4px;margin-top:22px;font-size:14px;font-weight:700}
+.button span{color:var(--orange);font-size:20px}
+.hero-art{height:390px;position:relative;display:grid;place-items:center}
+.art-circle{width:min(33vw,340px);aspect-ratio:1;border-radius:50%;background:var(--orange);box-shadow:25px 25px 0 #e7d8c8}
+.art-label{position:absolute;font-size:clamp(45px,6vw,78px);font-weight:800;line-height:.82;letter-spacing:-5px;color:#fff;transform:rotate(-9deg);text-align:center}
+.art-sticker{position:absolute;right:4%;bottom:12%;background:var(--ink);color:#fff;padding:15px 19px;font-size:12px;font-weight:800;line-height:1.5;transform:rotate(8deg)}
+.branches{padding:80px 10vw 105px;background:#e9e5dd}
+.section-heading h2{font-size:clamp(32px,5vw,54px);letter-spacing:-2.5px;margin:12px 0 38px}
+.branch-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.branch-card{background:#faf9f6;padding:28px;min-height:280px;border:1px solid #e1ddd5}
+.branch-top{display:flex;justify-content:space-between;color:var(--orange);font-size:12px;font-weight:800}
+.branch-card h3{font-size:27px;letter-spacing:-1px;margin:28px 0 8px}
+.branch-card p{color:var(--muted);font-size:14px}
+.branch-meta{display:grid;grid-template-columns:1fr 1.5fr;gap:9px;margin:25px 0;font-size:12px}
+.branch-meta span{color:var(--muted)}.branch-meta strong{font-weight:700}
+.text-link{display:inline-flex;gap:18px;font-size:13px;font-weight:800;border-bottom:1px solid var(--orange);padding-bottom:6px}
+footer{padding:35px 7vw;display:flex;align-items:center;justify-content:space-between;gap:20px}
+footer p,footer small{color:var(--muted);font-size:12px}
+@media(max-width:700px){.topbar{height:68px;padding:0 22px}.hero{padding:55px 25px 35px;grid-template-columns:1fr;gap:5px}.hero-art{height:270px}.art-circle{width:220px}h1{font-size:76px;letter-spacing:-5px}.branches{padding:55px 22px 65px}.branch-grid{grid-template-columns:1fr}.branch-card{padding:23px}footer{padding:28px 22px;flex-wrap:wrap}}
