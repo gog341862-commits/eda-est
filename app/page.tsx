@@ -13,7 +13,7 @@ export default function Home() {
           <p className="eyebrow">КАФЕ · STREET FOOD · ДОСТАВКА</p>
           <h1>Вкусно.<br /><span>Удобно.</span><br />Рядом.</h1>
           <p className="lead">Любимые блюда, приготовленные с заботой. Выбирайте из меню и оформляйте заказ.</p>
-          <a className="button" href="#cafe">Наше кафе <span>↗</span></a>
+          <a className="button" href="/menu">Открыть меню <span>↗</span></a>
         </div>
         <div className="hero-art" aria-label="Иллюстрация еды">
           <div className="art-circle"></div>
